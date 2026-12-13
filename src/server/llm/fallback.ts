@@ -38,6 +38,7 @@ const HEADER_SYNONYMS: Readonly<Record<TemplateColumnKey, readonly string[]>> = 
   ],
   gstin: [
     "gstin",
+    "gstin uin",
     "gst_no",
     "gst no",
     "gst_number",
@@ -45,7 +46,7 @@ const HEADER_SYNONYMS: Readonly<Record<TemplateColumnKey, readonly string[]>> = 
     "gstin_no",
     "gst",
   ],
-  pan: ["pan", "pan_no", "pan no", "pan_number", "pan number", "pan card"],
+  pan: ["pan", "pan_no", "pan no", "pan_number", "pan number", "pan card", "pan card number"],
   contact_mobile: [
     "contact_mobile",
     "contact mobile",
@@ -65,6 +66,8 @@ const HEADER_SYNONYMS: Readonly<Record<TemplateColumnKey, readonly string[]>> = 
     "mail id",
     "accounts_email",
     "accounts email",
+    "official_email",
+    "official email",
     "e_mail",
   ],
   credit_days: [
@@ -72,6 +75,7 @@ const HEADER_SYNONYMS: Readonly<Record<TemplateColumnKey, readonly string[]>> = 
     "credit days",
     "credit_period",
     "credit period",
+    "credit",
     "payment_terms",
     "payment terms",
     "terms",
@@ -92,7 +96,8 @@ const HEADER_SYNONYMS: Readonly<Record<TemplateColumnKey, readonly string[]>> = 
 function normalizeHeader(cell: unknown): string {
   return cleanText(cell)
     .toLowerCase()
-    .replace(/[._-]+/g, " ")
+    .replace(/\s*\([^)]*\)|\s*\[[^\]]*\]/g, " ")
+    .replace(/[._/*:#-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
 }

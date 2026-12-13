@@ -300,3 +300,161 @@ test("buildMaskedPreview masks sensitive cells and caps sample size", () => {
     buildHeaderCacheSignature(rows.slice(0, 3), "m1"),
   );
 });
+
+test("buildMaskedPreview scans past row 20 when no deterministic header hint exists and trims trailing blanks", () => {
+  const rows = [
+    { rowNumber: 1, rawValues: ["Onboarding Export"] },
+    ...Array.from({ length: 22 }, (_, i) => ({
+      rowNumber: i + 2,
+      rawValues: [],
+    })),
+    {
+      rowNumber: 24,
+      rawValues: [
+        "Beneficiary",
+        "Circle",
+        "Tax Reg No",
+        "Tax Card ID",
+        "Accounts Mail",
+        null,
+        null,
+      ],
+    },
+    {
+      rowNumber: 25,
+      rawValues: [
+        "Deccan Polymers",
+        "Telangana",
+        "36AADCD4455M1Z2",
+        "AADCD4455M",
+        "fin@deccan.in",
+        null,
+        null,
+      ],
+    },
+  ];
+  const preview = buildMaskedPreview(rows);
+  assert.equal(preview.length, 25);
+  assert.equal(preview[23].rowNumber, 24);
+  assert.equal(preview[23].cells.length, 5);
+  assert.equal(preview[24].cells[2], "99AAAAA9999A9A9");
+});
+
+test("validateLlmMappingJson rejects single-cell banners, all-ignore mappings, and empty columns", () => {
+  const bannerAndHeader = [
+    { rowNumber: 1, rawValues: ["Banner Title"] },
+    { rowNumber: 2, rawValues: ["Supplier", "State", "GSTIN", null] },
+    { rowNumber: 3, rawValues: ["Acme", "Karnataka", "29ABCDE1234F1Z5", null] },
+  ];
+
+  assert.throws(
+    () =>
+      validateLlmMappingJson(
+        JSON.stringify({
+          headerRowNumber: 1,
+          columns: [{ sourceIndex: 0, target: "supplier_name", confidence: 0.9 }],
+        }),
+        bannerAndHeader,
+      ),
+    /multiple column headings/i,
+  );
+
+  assert.throws(
+    () =>
+      validateLlmMappingJson(
+        JSON.stringify({
+          headerRowNumber: 2,
+          columns: [
+            { sourceIndex: 0, target: "ignore", confidence: 0.9 },
+            { sourceIndex: 1, target: "ignore", confidence: 0.9 },
+          ],
+        }),
+        bannerAndHeader,
+      ),
+    /At least one column/i,
+  );
+
+  assert.throws(
+    () =>
+      validateLlmMappingJson(
+        JSON.stringify({
+          headerRowNumber: 2,
+          columns: [
+            { sourceIndex: 0, target: "supplier_name", confidence: 0.9 },
+            { sourceIndex: 3, target: "gstin", confidence: 0.9 },
+          ],
+        }),
+        bannerAndHeader,
+      ),
+    /empty column/i,
+  );
+});
+
+test("fallbackMapColumns handles annotated headers with asterisks, brackets, and slashes", () => {
+  const mapped = fallbackMapColumns([
+    {
+      rowNumber: 1,
+      rawValues: [
+        "Vendor Code",
+        "Supplier Name*",
+        "State",
+        "GSTIN/UIN (15-Char)",
+        "PAN [Optional]",
+        "Official Email*",
+        "Credit (0-180 Days)",
+        "Onboarded On:",
+      ],
+    },
+    {
+      rowNumber: 2,
+      rawValues: [
+        "V1",
+        "Acme Ltd",
+        "Karnataka",
+        "29ABCDE1234F1Z5",
+        "ABCDE1234F",
+        "ap@acme.in",
+        "30",
+        "2025-01-01",
+      ],
+    },
+  ]);
+  assert.equal(mapped.headerRowNumber, 1);
+  assert.deepEqual(
+    mapped.columns.map((c) => c.target),
+    [
+      "ignore",
+      "supplier_name",
+      "state",
+      "gstin",
+      "pan",
+      "email",
+      "credit_days",
+      "registered_on",
+    ],
+  );
+});
+
+test("categories resolver normalizes canonical state casing and whitespace-varied inputs", async () => {
+  const direct = validateCategoryResolutionJson(
+    JSON.stringify({
+      mappings: [{ input: "Tml Nadu", state: "  tamil   nadu " }],
+    }),
+  );
+  assert.equal(direct.get("Tml Nadu"), "Tamil Nadu");
+
+  const client: LlmClient = {
+    async generateJson() {
+      return JSON.stringify({
+        mappings: [{ input: "Tml Nadu", state: "tamil nadu" }],
+      });
+    },
+  };
+  const resolved = await resolveUnknownStatesWithLlm({
+    distinctValues: ["  Tml   Nadu  "],
+    apiKey: "k",
+    model: "m",
+    client,
+  });
+  assert.equal(resolved.get("  Tml   Nadu  "), "Tamil Nadu");
+});

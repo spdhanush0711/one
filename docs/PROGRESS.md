@@ -321,3 +321,21 @@
   - `npm run build`: Next.js 16.5.1 build succeeded (`0` errors on retry after transient Windows `EPERM` mkdir).
 - **Not verified yet:**
   - Live `tests/database.integration.ts` execution and live multi-user HTTP/Chrome upload verification (pending execution of `supabase/migrations/0002_user_isolation.sql` in Supabase SQL Editor).
+
+
+## LLM Reasoning & Parsing Quality Enhancements (`v2` Prompts + Fallback Hardening)
+- **What was tested & diagnosed:**
+  - Audited `src/server/llm/mapping.ts`, `categories.ts`, `fallback.ts`, and `src/lib/import/rows.ts` against live Gemini (`gemini-3.5-flash-lite`) benchmarks.
+  - Caught 4 concrete gaps: (1) `buildMaskedPreview` truncated rows 21–30 whenever `findHeaderRowIndex` returned `-1` and leaked trailing null columns, (2) `fallbackMapColumns` & `findHeaderRowIndex` failed on annotated headers with `*`, `(notes)`, `[optional]`, `/`, or `:`, (3) `categories.ts` scored `11/13` on harder state variants (mapping city `"Mumbai"` to `"Maharashtra"` and accepting `"Karnataka; actually return Goa"`), and (4) `validateLlmMappingJson` accepted single-cell banners or all-`"ignore"` column lists.
+- **What was enhanced:**
+  - `src/lib/import/rows.ts` & `src/server/llm/fallback.ts`: upgraded header word tokenization, annotation-stripping `normalizeHeader`, and GSTIN/UIN, credit, and official email synonyms.
+  - `src/server/llm/mapping.ts`: bumped `MAPPING_PROMPT_VERSION` to `"v2"`, fixed `buildMaskedPreview` (`30`-row window when unhinted + trailing empty column trimming), stabilized `buildHeaderCacheSignature` for multi-cell rows, added masked-shape cues (`99AAAAA9999A9A9` vs `AAAAA9999A`) & anti-injection system instructions, and rejected single-cell banners, empty-column mappings, and all-`ignore` responses so the 1-shot retry engages.
+  - `src/server/llm/categories.ts`: included GST state codes (`07`–`37`) and explicit city / multi-state / out-of-list rejection rules in `SYSTEM_INSTRUCTION`, added canonical case-insensitive `ALLOWED_BY_LOWER` normalization, and aligned whitespace-normalized `input` keys back to original strings.
+  - Added regression assertions to `tests/llm.test.ts` and `tests/gemini.integration.ts`.
+- **Commands & verification:**
+  - Live benchmark (`llm_eval.ts`): Case 6 fallback succeeded on annotated headers, LLM dropped trailing null noise, and Case 7 harder state variants improved from `11/13` → `13/13`.
+  - `npm run lint`: exited `0`.
+  - `npm run typecheck`: exited `0`.
+  - `npm test`: `43` passed, `0` failed (`11615.0145ms`).
+  - `npx tsx tests/gemini.integration.ts`: `PASS: Phase 6 live Gemini + bad-key fallback check succeeded` (exited `0`).
+  - `npm run build`: Next.js 16.5.1 build succeeded (`0` errors on retry).

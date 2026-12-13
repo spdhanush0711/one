@@ -77,7 +77,7 @@ export function findHeaderRowIndex(
 
     let score = 0;
     for (const cell of textCells) {
-      const words = cell.toLowerCase().split(/[\s_.-]+/);
+      const words = cell.toLowerCase().split(/[\s_.*:/()[\]-]+/).filter(Boolean);
       if (words.some((w) => HEADER_HINT_TOKENS.has(w))) {
         score += 2;
       }
