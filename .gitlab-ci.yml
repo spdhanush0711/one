@@ -1,0 +1,20 @@
+image: node:22-alpine
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - node_modules/
+
+stages:
+  - verify
+
+verify:
+  stage: verify
+  script:
+    - npm ci
+    - npm run lint
+    - npm run typecheck
+    - npm test
+    - npm run build
