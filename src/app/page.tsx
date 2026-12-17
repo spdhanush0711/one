@@ -22,6 +22,8 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const [uploadKey, setUploadKey] = useState(0);
+  const [clearNotice, setClearNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -101,40 +103,66 @@ export default function HomePage() {
         <div className="dash-stack">
           {limits ? (
             <UploadForm
+              resetKey={uploadKey}
               limits={limits}
               onSuccess={(nextReport) => {
+                setClearNotice(null);
                 setReport(nextReport);
                 void refreshSupplierCount();
               }}
+              headerAction={
+                <ClearTableDialog
+                  supplierCount={supplierCount}
+                  allowWhenEmpty={report !== null}
+                  onNotice={setClearNotice}
+                  onCleared={() => {
+                    setReport(null);
+                    setUploadKey((n) => n + 1);
+                    void refreshSupplierCount();
+                  }}
+                />
+              }
             />
+          ) : null}
+
+          {clearNotice ? (
+            <div role="status" className="alert alert-info" style={{ margin: 0 }}>
+              {clearNotice}
+            </div>
           ) : null}
 
           {report ? (
             <>
-              <SummaryBar
-                report={report}
-                supplierCount={supplierCount}
-                onCleared={() => void refreshSupplierCount()}
+              <SummaryBar report={report} supplierCount={supplierCount} />
+              <ResultsTable
+                rows={report.rows}
+                headerAction={
+                  <ClearTableDialog
+                    supplierCount={supplierCount}
+                    allowWhenEmpty
+                    onNotice={setClearNotice}
+                    onCleared={() => {
+                      setReport(null);
+                      setUploadKey((n) => n + 1);
+                      void refreshSupplierCount();
+                    }}
+                  />
+                }
               />
-              <ResultsTable rows={report.rows} />
             </>
           ) : (
             <section className="card">
               <h2 className="module-title">Ready for import</h2>
               <p
                 style={{
-                  margin: "0.375rem 0 0.875rem",
+                  margin: "0.375rem 0 0",
                   color: "var(--muted)",
                   fontSize: "0.9rem",
                 }}
               >
-                No imports yet. Choose an .xlsx workbook and click Upload file
-                to validate and load suppliers.
+                Choose an .xlsx workbook above and click Upload file to
+                validate and load suppliers.
               </p>
-              <ClearTableDialog
-                supplierCount={supplierCount}
-                onCleared={() => void refreshSupplierCount()}
-              />
             </section>
           )}
         </div>

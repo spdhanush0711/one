@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import type { ImportReport } from "../server/services/importReport";
 
 export interface MetaLimits {
@@ -10,6 +10,49 @@ export interface MetaLimits {
 }
 
 export function UploadForm({
+  limits,
+  onSuccess,
+  headerAction,
+  resetKey = 0,
+}: {
+  limits: MetaLimits;
+  onSuccess: (report: ImportReport) => void;
+  headerAction?: ReactNode;
+  resetKey?: number;
+}) {
+  const maxMb = (limits.maxFileBytes / (1024 * 1024)).toFixed(0);
+
+  return (
+    <section className="card" aria-labelledby="upload-heading">
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: "0.75rem",
+        }}
+      >
+        <div>
+          <h1 id="upload-heading" className="module-title">
+            Upload supplier workbook
+          </h1>
+          <p className="module-sub">
+            <span className="meta-pill">
+              {limits.acceptedExtensions.join(", ")}
+            </span>{" "}
+            up to {maxMb} MB · {limits.maxRows.toLocaleString("en-US")} rows max
+          </p>
+        </div>
+        {headerAction}
+      </div>
+
+      <UploadFormBody key={resetKey} limits={limits} onSuccess={onSuccess} />
+    </section>
+  );
+}
+
+function UploadFormBody({
   limits,
   onSuccess,
 }: {
@@ -89,18 +132,8 @@ export function UploadForm({
     }
   }
 
-  const maxMb = (limits.maxFileBytes / (1024 * 1024)).toFixed(0);
-
   return (
-    <section className="card" aria-labelledby="upload-heading">
-      <h1 id="upload-heading" className="module-title">
-        Upload supplier workbook
-      </h1>
-      <p className="module-sub">
-        <span className="meta-pill">{limits.acceptedExtensions.join(", ")}</span>{" "}
-        up to {maxMb} MB · {limits.maxRows.toLocaleString("en-US")} rows max
-      </p>
-
+    <>
       <form onSubmit={handleSubmit}>
         <div
           className={`upload-dropzone${uploading ? " upload-dropzone-active" : ""}`}
@@ -134,6 +167,6 @@ export function UploadForm({
           {error}
         </div>
       ) : null}
-    </section>
+    </>
   );
 }

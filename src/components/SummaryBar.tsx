@@ -1,7 +1,6 @@
 "use client";
 
 import type { ImportReport } from "../server/services/importReport";
-import { ClearTableDialog } from "./ClearTableDialog";
 
 function pct(count: number, total: number): string {
   if (total <= 0 || count <= 0) return "0%";
@@ -11,11 +10,9 @@ function pct(count: number, total: number): string {
 export function SummaryBar({
   report,
   supplierCount,
-  onCleared,
 }: {
   report: ImportReport;
   supplierCount: number | null;
-  onCleared: () => void;
 }) {
   const { batch, summary, ignoredSheets } = report;
 
@@ -49,13 +46,6 @@ export function SummaryBar({
             Download results
           </a>
         </div>
-      </div>
-
-      <div style={{ marginTop: "0.75rem" }}>
-        <ClearTableDialog
-          supplierCount={supplierCount}
-          onCleared={onCleared}
-        />
       </div>
 
       {batch.fallbackNotice ? (

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { RowStatus } from "../server/repositories/types";
 import type { ImportReportRow } from "../server/services/importReport";
 
@@ -12,7 +12,13 @@ const STATUS_LABEL: Record<RowStatus, string> = {
   skipped: "Skipped",
 };
 
-export function ResultsTable({ rows }: { rows: readonly ImportReportRow[] }) {
+export function ResultsTable({
+  rows,
+  headerAction,
+}: {
+  rows: readonly ImportReportRow[];
+  headerAction?: ReactNode;
+}) {
   const [filter, setFilter] = useState<FilterValue>("all");
 
   const visibleRows =
@@ -36,10 +42,20 @@ export function ResultsTable({ rows }: { rows: readonly ImportReportRow[] }) {
 
   return (
     <section className="card" aria-labelledby="results-heading">
-      <div style={{ marginBottom: "0.875rem" }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: "0.75rem",
+          marginBottom: "0.875rem",
+        }}
+      >
         <h2 id="results-heading" className="module-title">
           Row results
         </h2>
+        {headerAction}
       </div>
 
       <div className="filter-row" role="group" aria-label="Filter by status">

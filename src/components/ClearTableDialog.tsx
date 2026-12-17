@@ -5,9 +5,13 @@ import { useState } from "react";
 export function ClearTableDialog({
   supplierCount,
   onCleared,
+  allowWhenEmpty = false,
+  onNotice,
 }: {
   supplierCount: number | null;
   onCleared: (deletedCount: number) => void;
+  allowWhenEmpty?: boolean;
+  onNotice?: (message: string | null) => void;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearing, setClearing] = useState(false);
@@ -17,6 +21,7 @@ export function ClearTableDialog({
   async function handleConfirmClear() {
     setError(null);
     setNotice(null);
+    onNotice?.(null);
     setClearing(true);
     try {
       const res = await fetch("/api/suppliers", {
@@ -35,8 +40,13 @@ export function ClearTableDialog({
       }
 
       const deleted = body?.deleted ?? 0;
+      const msg = `Cleared ${deleted} supplier record(s) from the table.`;
       setConfirmOpen(false);
-      setNotice(`Cleared ${deleted} supplier record(s) from the table.`);
+      if (onNotice) {
+        onNotice(msg);
+      } else {
+        setNotice(msg);
+      }
       onCleared(deleted);
     } catch {
       setError("Network error while clearing suppliers table");
@@ -46,12 +56,21 @@ export function ClearTableDialog({
   }
 
   return (
-    <div style={{ display: "grid", gap: "0.5rem" }}>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", alignItems: "center" }}>
+    <div style={{ display: "grid", gap: "0.5rem", maxWidth: "100%" }}>
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "0.5rem",
+          alignItems: "center",
+        }}
+      >
         <button
           type="button"
           className="btn btn-secondary"
-          disabled={clearing || confirmOpen || supplierCount === 0}
+          disabled={
+            clearing || confirmOpen || (!allowWhenEmpty && supplierCount === 0)
+          }
           onClick={() => {
             setError(null);
             setNotice(null);
@@ -70,8 +89,9 @@ export function ClearTableDialog({
           style={{ margin: 0 }}
         >
           <p style={{ margin: "0 0 0.5rem" }}>
-            Remove all suppliers from the table? Past import reports will remain
-            as historical records.
+            {supplierCount === 0 && allowWhenEmpty
+              ? "Clear the current processed result so you can upload a new file?"
+              : "Remove all suppliers from the table and clear the current view? Past import reports remain in history."}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
             <button
